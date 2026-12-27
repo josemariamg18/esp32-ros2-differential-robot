@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Robot UMA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#09090b">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>UMA // ROVER-01 · TELEMETRY</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #101013;
+    --panel-alt: #151519;
+    --panel-inset: #0c0c0f;
+    --line: #232329;
+    --line-strong: #34343e;
+    --text: #f4f4f5;
+    --text-dim: #a1a1aa;
+    --text-muted: #71717a;
+    --accent: #ff4d00;
+    --accent-hi: #ff6a2b;
+    --green: #22c55e;
+    --amber: #eab308;
+    --red: #ef4444;
+    --purple: #c084fc;
+    --font-ui: "DIN Alternate", "Bahnschrift", "Roboto Condensed", "Liberation Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "DejaVu Sans Mono", ui-monospace, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    min-height: 100%;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ================= TOP TELEMETRY BAR ================= */
+  .topbar {
+    position: sticky; top: 0; z-index: 60;
+    display: flex; align-items: stretch; justify-content: space-between;
+    min-height: 48px;
+    padding-top: env(safe-area-inset-top);
+    background: #0c0c0e;
+    border-top: 2px solid var(--accent);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 0; min-width: 0;
+  }
+  .brand-mark {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 14px; height: 100%;
+    border-right: 1px solid var(--line);
+    font-weight: 800; font-size: 0.85rem; letter-spacing: 1.4px;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .brand-slash { color: var(--accent); font-weight: 900; }
+  .brand-sub { color: var(--text-muted); font-weight: 600; font-size: 0.72rem; letter-spacing: 1px; display: none; }
+  @media (min-width: 540px) { .brand-sub { display: inline; } }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 100%; padding: 0 12px;
+    border-right: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.8px;
+    color: var(--text-muted); white-space: nowrap;
+  }
+  .status-pill.online  { color: var(--green); background: rgba(34,197,94,0.06); }
+  .status-pill.sim     { color: var(--amber); background: rgba(234,179,8,0.07); }
+  .status-pill.offline { color: var(--red);   background: rgba(239,68,68,0.07); }
+  .dot { width: 6px; height: 6px; background: currentColor; }
+
+  .link-pill {
+    display: inline-flex; align-items: center;
+    height: 100%; padding: 0 11px;
+    border-right: 1px solid var(--line);
+    font-size: 0.68rem; font-weight: 600; color: var(--text-muted); white-space: nowrap;
+  }
+  .link-pill.good { color: #86efac; }
+  .link-pill.warn { color: #fde047; }
+  .link-pill.bad  { color: #fca5a5; }
+
+  .top-actions { display: flex; align-items: stretch; }
+  .btn-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; background: transparent; color: var(--text-dim);
+    border: none; border-left: 1px solid var(--line);
+    cursor: pointer; transition: background 0.12s, color 0.12s;
+  }
+  .btn-icon:hover { background: var(--panel-alt); color: var(--text); }
+  .btn-stop {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #dc2626; color: #fff;
+    border: none; border-left: 1px solid #ef4444;
+    padding: 0 18px; font-family: var(--font-mono); font-weight: 800;
+    font-size: 0.8rem; letter-spacing: 1.4px; text-transform: uppercase;
+    cursor: pointer; transition: background 0.1s;
+  }
+  .btn-stop:hover { background: #ef4444; }
+  .btn-stop:active { background: #b91c1c; }
+
+  /* ================= WORKSPACE GRID ================= */
+  .app-shell {
+    max-width: 1480px; margin: 0 auto;
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: 1fr;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+  }
+  @media (min-width: 900px) {
+    .app-shell {
+      grid-template-columns: 1.15fr 0.85fr;
+      padding-bottom: 0;
+      min-height: calc(100vh - 50px);
+    }
+    .bottom-nav { display: none !important; }
+    .desktop-tabs { display: grid !important; }
+    .map-column {
+      position: sticky; top: 50px;
+      align-self: start;
+      border-right: 1px solid var(--line);
+    }
+  }
+
+  /* ================= LEFT: TRACK HUD & INSTRUMENTS ================= */
+  .map-column {
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Status ticker bar */
+  .live-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 14px;
+    background: #0d0d10;
+    border-bottom: 1px solid var(--line);
+    border-left: 3px solid var(--line-strong);
+    font-size: 0.78rem;
+  }
+  .live-banner.running { border-left-color: var(--accent); background: rgba(255,77,0,0.06); }
+  .live-banner.alert   { border-left-color: var(--red); background: rgba(239,68,68,0.12); }
+  .live-text { font-weight: 700; letter-spacing: 0.3px; color: var(--text); }
+  .live-meta { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .live-mode {
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+    color: var(--accent-hi); padding: 2px 6px; border: 1px solid rgba(255,77,0,0.35);
+    background: rgba(255,77,0,0.08);
+  }
+  .live-time { font-size: 0.8rem; color: var(--text); font-weight: 700; }
+
+  /* HUD Track Viewport */
+  .canvas-wrap {
+    position: relative; width: 100%; aspect-ratio: 4 / 3;
+    background: #070709;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden; touch-action: none;
+  }
+  .hud-corner {
+    position: absolute; width: 12px; height: 12px; pointer-events: none; z-index: 3;
+    border-color: rgba(255,255,255,0.28); border-style: solid; border-width: 0;
+  }
+  .hud-tl { top: 8px; left: 8px; border-top-width: 1.5px; border-left-width: 1.5px; }
+  .hud-tr { top: 8px; right: 8px; border-top-width: 1.5px; border-right-width: 1.5px; }
+  .hud-bl { bottom: 8px; left: 8px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+  .hud-br { bottom: 8px; right: 8px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+
+  #mapCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  .hud-overlay-tl {
+    position: absolute; left: 16px; top: 12px; z-index: 2; pointer-events: none;
+    font-size: 0.68rem; color: var(--text-dim); letter-spacing: 0.6px;
+    background: rgba(7,7,9,0.75); padding: 2px 6px; border-left: 2px solid var(--accent);
+  }
+  .map-hint {
+    position: absolute; left: 16px; bottom: 12px; z-index: 2;
+    background: rgba(7,7,9,0.9); color: var(--accent-hi);
+    border: 1px solid var(--accent); padding: 4px 9px;
+    font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700;
+    letter-spacing: 0.4px; display: none;
+  }
+  .map-hint.show { display: block; }
+  .radar-badge {
+    position: absolute; right: 16px; top: 12px; z-index: 2;
+    background: rgba(239,68,68,0.14); color: #fca5a5;
+    border: 1px solid rgba(239,68,68,0.5); padding: 2px 7px;
+    font-family: var(--font-mono); font-size: 0.65rem; font-weight: 700;
+    letter-spacing: 0.8px; display: none;
+  }
+  .radar-badge.show { display: block; }
+
+  /* Instrument Cluster Strip (4-channel readout) */
+  .inst-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--line);
+    background: #0c0c0f;
+  }
+  .inst-cell {
+    padding: 8px 10px;
+    border-right: 1px solid var(--line);
+  }
+  .inst-cell:last-child { border-right: none; }
+  .inst-lbl {
+    font-size: 0.62rem; font-weight: 700; color: var(--text-muted);
+    letter-spacing: 1px; text-transform: uppercase;
+  }
+  .inst-val {
+    font-size: 1.05rem; font-weight: 700; color: var(--text); margin-top: 2px;
+  }
+  .inst-unit { font-size: 0.66rem; color: var(--text-muted); font-weight: 500; margin-left: 2px; }
+
+  /* Map action strip */
+  .map-tools {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid var(--line);
+  }
+  .map-tools .btn {
+    border: none; border-right: 1px solid var(--line); border-radius: 0;
+    padding: 9px 10px; background: var(--panel); text-transform: uppercase;
+    font-size: 0.7rem; letter-spacing: 0.8px;
+  }
+  .map-tools .btn:last-child { border-right: none; }
+  .map-tools .btn:hover { background: var(--panel-alt); color: var(--accent-hi); }
+
+  /* 3-Channel US-016 Segmented Proximity Array */
+  .sonar-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--panel);
+  }
+  .sonar-box {
+    padding: 9px 11px;
+    border-right: 1px solid var(--line);
+  }
+  .sonar-box:last-child { border-right: none; }
+  .sonar-lbl {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 0.66rem; font-weight: 700; letter-spacing: 0.7px;
+    color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .sonar-val { color: var(--text); font-size: 0.78rem; font-weight: 700; }
+  .bar-bg {
+    position: relative; height: 8px; background: #070709;
+    border: 1px solid var(--line); overflow: hidden;
+  }
+  .bar-bg::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 7px, #09090b 7px 9px);
+  }
+  .bar-fill { height: 100%; width: 100%; background: var(--green); transition: width 0.14s linear, background 0.14s; }
+
+  /* ================= RIGHT: CONTROL DECK ================= */
+  .control-deck {
+    background: var(--panel);
+    display: flex; flex-direction: column;
+  }
+
+  /* Blade Navigation Tabs */
+  .desktop-tabs {
+    display: none; grid-template-columns: repeat(4, 1fr);
+    background: #0c0c0e;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab-btn {
+    position: relative;
+    background: transparent; color: var(--text-muted);
+    border: none; border-right: 1px solid var(--line);
+    padding: 13px 6px;
+    font-family: var(--font-mono); font-weight: 700; font-size: 0.7rem;
+    text-transform: uppercase; letter-spacing: 0.9px;
+    cursor: pointer; transition: color 0.12s, background 0.12s;
+  }
+  .tab-btn:last-child { border-right: none; }
+  .tab-btn:hover { color: var(--text); background: #141418; }
+  .tab-btn.active { color: var(--text); background: var(--panel); }
+  .tab-btn.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 2px; background: var(--accent);
+  }
+  .tab-num { color: var(--accent); margin-right: 4px; opacity: 0.75; }
+
+  .tab-panel { display: none; padding: 14px; }
+  .tab-panel.active { display: block; }
+
+  /* Bottom nav mobile */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #0c0c0e; border-top: 1px solid var(--line);
+  }
+  .bottom-nav .tab-btn {
+    padding: 11px 4px; font-size: 0.66rem; letter-spacing: 0.6px;
+  }
+  .bottom-nav .tab-btn.active::after { top: 0; bottom: auto; }
+
+  /* Section header line */
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-bottom: 8px; margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sec-title {
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700;
+    color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.2px;
+  }
+  .sec-title strong { color: var(--accent); margin-right: 6px; }
+
+  /* ================= TASK MATRIX ================= */
+  .task-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    margin-bottom: 12px;
+  }
+  .task-card {
+    text-align: left; background: var(--panel-inset); color: var(--text);
+    border: none; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 11px 11px 11px 13px; cursor: pointer;
+    position: relative; transition: background 0.12s;
+  }
+  .task-card:hover { background: var(--panel-alt); }
+  .task-card.selected { background: rgba(255,77,0,0.09); }
+  .task-card.selected::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--accent);
+  }
+  .task-code {
+    font-family: var(--font-mono); font-size: 0.66rem; font-weight: 800;
+    color: var(--accent-hi); letter-spacing: 1px;
+  }
+  .task-name { font-size: 0.88rem; font-weight: 700; margin: 3px 0 2px 0; }
+  .task-desc { font-size: 0.72rem; color: var(--text-muted); line-height: 1.25; }
+
+  /* ================= BUTTONS & CONTROLS ================= */
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line-strong); background: var(--panel-alt); color: var(--text);
+    border-radius: 2px; padding: 8px 12px;
+    font-family: var(--font-mono); font-weight: 700; font-size: 0.74rem;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    cursor: pointer; transition: background 0.1s, border-color 0.1s, color 0.1s;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .btn:hover { background: #1e1e24; border-color: #484856; }
+  .btn:active { transform: translateY(1px); }
+
+  .btn-primary {
+    background: var(--accent); color: #09090b; border: 1px solid var(--accent-hi);
+    font-weight: 800; font-size: 0.84rem; letter-spacing: 1.2px;
+    padding: 13px 16px; width: 100%;
+  }
+  .btn-primary:hover { background: var(--accent-hi); border-color: #ff8c5a; }
+
+  .btn-rth {
+    background: rgba(34,197,94,0.14); color: #4ade80;
+    border: 1px solid rgba(34,197,94,0.55);
+    font-weight: 800; font-size: 0.78rem; letter-spacing: 1px;
+    padding: 11px 14px; width: 100%;
+  }
+  .btn-rth:hover { background: rgba(34,197,94,0.24); color: #bbf7d0; }
+
+  .btn-accent { background: rgba(255,77,0,0.14); border-color: rgba(255,77,0,0.55); color: #ff8c5a; }
+  .btn-accent:hover { background: rgba(255,77,0,0.24); color: #fff; }
+  .btn-green  { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.45); color: #4ade80; }
+  .btn-amber  { background: rgba(234,179,8,0.12); border-color: rgba(234,179,8,0.45); color: #fde047; }
+  .btn-purple { background: rgba(192,132,252,0.12); border-color: rgba(192,132,252,0.45); color: #d8b4fe; }
+  .btn-sm { padding: 6px 9px; font-size: 0.68rem; }
+
+  /* Flush hardware keybank (joined buttons) */
+  .keybank {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--line-strong);
+  }
+  .keybank .btn {
+    border: none; border-right: 1px solid var(--line); border-radius: 0;
+    padding: 9px 4px; font-size: 0.72rem;
+  }
+  .keybank .btn:last-child { border-right: none; }
+
+  /* Hardware Toggle Switch */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; background: var(--panel-inset);
+    border: 1px solid var(--line); margin-bottom: 6px;
+    font-size: 0.79rem; color: var(--text-dim);
+  }
+  .toggle-row span { font-weight: 500; }
+  input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    position: relative; width: 38px; height: 20px; flex-shrink: 0;
+    background: #1b1b22; border: 1px solid var(--line-strong); border-radius: 2px;
+    cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  input[type="checkbox"]::after {
+    content: ""; position: absolute; left: 2px; top: 2px;
+    width: 14px; height: 14px; background: #71717a; border-radius: 1px;
+    transition: transform 0.15s, background 0.15s;
+  }
+  input[type="checkbox"]:checked {
+    background: rgba(255,77,0,0.2); border-color: var(--accent);
+  }
+  input[type="checkbox"]:checked::after {
+    transform: translateX(18px); background: var(--accent);
+  }
+
+  /* Inputs & Custom Range Slider */
+  input[type="number"] {
+    background: #070709; color: var(--text); border: 1px solid var(--line-strong);
+    border-radius: 2px; padding: 7px 8px;
+    font-family: var(--font-mono); font-size: 0.82rem; width: 100%;
+  }
+  input[type="number"]:focus { outline: none; border-color: var(--accent); }
+
+  input[type="range"] {
+    appearance: none; -webkit-appearance: none;
+    width: 100%; height: 4px; background: var(--line-strong);
+    border: none; border-radius: 0; margin: 8px 0 4px 0; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    appearance: none; -webkit-appearance: none;
+    width: 14px; height: 20px; background: var(--accent);
+    border: 1px solid #ff9d70; border-radius: 1px; cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 20px; background: var(--accent);
+    border: 1px solid #ff9d70; border-radius: 1px; cursor: pointer;
+  }
+
+  /* Subpanel contextual (Waypoints T5/T7) */
+  .subpanel {
+    background: var(--panel-inset); border: 1px solid var(--line);
+    padding: 10px; margin-bottom: 10px; display: none;
+  }
+  .subpanel.show { display: block; }
+  .wp-list { max-height: 140px; overflow-y: auto; margin: 8px 0; border-top: 1px solid var(--line); }
+  .wp-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; background: var(--panel);
+    border-bottom: 1px solid var(--line); font-size: 0.76rem;
+  }
+
+  /* Segmented Selector (Joystick / Volante IMU) */
+  .seg-switch {
+    display: grid; grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--line-strong); background: #09090b;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    background: transparent; color: var(--text-muted); border: none;
+    padding: 9px 6px; font-family: var(--font-mono); font-weight: 700;
+    font-size: 0.73rem; letter-spacing: 0.7px; text-transform: uppercase;
+    cursor: pointer; transition: background 0.12s, color 0.12s;
+  }
+  .seg-btn:first-child { border-right: 1px solid var(--line); }
+  .seg-btn.active { background: var(--accent); color: #09090b; }
+
+  /* Machined Gimbal Joystick */
+  .joy-container { display: flex; flex-direction: column; align-items: center; padding: 6px 0 10px 0; }
+  .joy-zone {
+    position: relative; width: 212px; height: 212px; border-radius: 50%;
+    background:
+      radial-gradient(circle, transparent 0 34%, rgba(255,255,255,0.06) 34% 35%, transparent 35% 67%, rgba(255,255,255,0.06) 67% 68%, transparent 68%),
+      #09090b;
+    border: 1.5px solid var(--line-strong);
+    touch-action: none; user-select: none;
+  }
+  .joy-cross-h, .joy-cross-v { position: absolute; background: rgba(255,255,255,0.1); pointer-events: none; }
+  .joy-cross-h { left: 10px; right: 10px; top: 50%; height: 1px; }
+  .joy-cross-v { top: 10px; bottom: 10px; left: 50%; width: 1px; }
+  .joy-knob {
+    position: absolute; width: 62px; height: 62px; border-radius: 50%;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: #1a1a20;
+    border: 2px solid var(--accent);
+    box-shadow: inset 0 0 0 6px #101014, 0 4px 12px rgba(0,0,0,0.7);
+    pointer-events: none;
+  }
+  .joy-knob::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 8px; height: 8px; border-radius: 50%;
+    transform: translate(-50%, -50%); background: var(--accent);
+  }
+
+  /* PC Keyboard Matrix */
+  .kbd-bar {
+    display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap;
+    margin-top: 10px; font-size: 0.68rem; color: var(--text-muted);
+  }
+  .kbd-key {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 26px; height: 22px; padding: 0 6px;
+    background: var(--panel-inset); border: 1px solid var(--line-strong);
+    color: var(--text-dim); font-weight: 700; font-size: 0.66rem;
+    transition: background 0.06s, color 0.06s, border-color 0.06s;
+  }
+  .kbd-key.pressed { background: var(--accent); border-color: var(--accent-hi); color: #09090b; }
+
+  /* IMU Tilt Gauge */
+  .tilt-wrap { display: none; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0 8px 0; }
+  .tilt-wrap.show { display: flex; }
+  .tilt-gauge {
+    position: relative; width: 175px; height: 175px; border-radius: 50%;
+    background: #09090b; border: 1.5px solid var(--line-strong);
+  }
+  .tilt-deadzone {
+    position: absolute; left: 50%; top: 50%; width: 42px; height: 42px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    border: 1px dashed rgba(255,255,255,0.3);
+  }
+  .tilt-dot {
+    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--green); border: 2px solid #bbf7d0;
+    transition: background 0.1s;
+  }
+  .tilt-dot.idle { background: #3f3f46; border-color: #71717a; }
+  .btn-deadman {
+    width: 100%; padding: 14px; font-family: var(--font-mono); font-weight: 800; font-size: 0.8rem;
+    letter-spacing: 0.8px; text-transform: uppercase;
+    border: 1px solid rgba(34,197,94,0.55); background: rgba(34,197,94,0.1); color: #4ade80;
+    cursor: pointer; touch-action: none; user-select: none;
+  }
+  .btn-deadman.holding {
+    background: var(--green); color: #052e16; border-color: #86efac;
+  }
+  .https-warn {
+    width: 100%; background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.45);
+    padding: 9px 10px; font-size: 0.76rem; color: #fef08a; display: none;
+  }
+  .https-warn.show { display: block; }
+
+  /* Console sub-blocks */
+  .sub-block {
+    margin-top: 10px; background: var(--panel-inset); border: 1px solid var(--line); padding: 10px;
+  }
+  .sub-block-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--font-mono); font-size: 0.69rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px;
+  }
+
+  /* Parameters form */
+  .param-sec {
+    font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700;
+    color: var(--accent-hi); margin: 12px 0 6px 0; text-transform: uppercase; letter-spacing: 1px;
+  }
+  .param-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 520px) { .param-grid { grid-template-columns: repeat(3, 1fr); } }
+  .field label {
+    display: block; font-family: var(--font-mono); font-size: 0.67rem;
+    color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  /* Telemetry Data Grid */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+    margin-bottom: 10px;
+  }
+  .kpi {
+    background: var(--panel-inset);
+    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    padding: 8px 6px; text-align: center;
+  }
+  .kpi-lbl { font-size: 0.63rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+  .kpi-val { font-size: 1.02rem; font-weight: 700; color: var(--text); margin-top: 2px; }
+
+  /* Oscilloscope Chart */
+  .chart-box {
+    margin-top: 10px; background: #070709; border: 1px solid var(--line);
+  }
+  .chart-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; background: #121216; border-bottom: 1px solid var(--line);
+  }
+  .chart-legend { display: flex; gap: 12px; font-size: 0.69rem; color: var(--text-muted); padding: 5px 9px 0 9px; flex-wrap: wrap; }
+  .chart-wrap { width: 100%; height: 155px; padding: 4px 6px 6px 6px; }
+  #chartCanvas { width: 100%; height: 100%; display: block; }
+
+  /* Bus Terminal */
+  .term-box {
+    margin-top: 10px; background: #070709; border: 1px solid var(--line);
+  }
+  .term-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; background: #121216; border-bottom: 1px solid var(--line);
+  }
+  .term-filters { display: flex; gap: 4px; }
+  .term-chip {
+    background: var(--panel-alt); color: var(--text-muted); border: 1px solid var(--line-strong);
+    padding: 3px 8px; font-family: var(--font-mono); font-size: 0.66rem;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer;
+  }
+  .term-chip.active { background: var(--accent); color: #09090b; border-color: var(--accent); }
+  .term-out {
+    height: 165px; overflow-y: auto; padding: 8px 9px;
+    font-size: 0.7rem; line-height: 1.48; color: #d4d4d8; white-space: pre-wrap; word-break: break-word;
+  }
+  .term-ts  { color: #52525b; }
+  .term-pos { color: #ff6a2b; }
+  .term-son { color: #4ade80; }
+  .term-obs { color: #f87171; font-weight: 700; }
+  .term-cmd { color: #fde047; }
+
+  .matlab-snip {
+    background: #070709; border: 1px solid var(--line); border-left: 2px solid var(--line-strong);
+    padding: 8px 10px; font-size: 0.71rem; color: var(--text-muted); margin-top: 8px;
+  }
+
+  /* Status Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%);
+    background: #141418; color: var(--text);
+    border: 1px solid var(--accent); border-left-width: 3px;
+    padding: 8px 14px; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700;
+    letter-spacing: 0.4px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 90;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <span>UMA<span class="brand-slash">//</span>ROVER</span>
+      <span class="brand-sub">ROS2</span>
+    </div>
+    <span id="connPill" class="status-pill offline"><span class="dot"></span><span id="connText">OFFLINE</span></span>
+    <span id="linkPill" class="link-pill mono" title="Frecuencia /robot_pose y latencia">-- Hz</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn-icon" id="btnFullscreen" title="Pantalla completa" aria-label="Pantalla completa">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7">
+        <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/>
+      </svg>
+    </button>
+    <button class="btn-stop" id="btnStop">
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect width="12" height="12"/></svg>
+      STOP
+    </button>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- COLUMNA IZQUIERDA: VIEWPORT 2D + INSTRUMENTACIÓN + ARRAY US-016 -->
+  <section class="map-column" id="mapSection">
+    <div class="live-banner" id="liveBanner">
+      <span class="live-text" id="faseTexto">En reposo</span>
+      <div class="live-meta">
+        <span class="live-mode" id="modeBadge">T7</span>
+        <span class="live-time mono" id="liveTime">0.0 s</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <span class="hud-corner hud-tl"></span>
+      <span class="hud-corner hud-tr"></span>
+      <span class="hud-corner hud-bl"></span>
+      <span class="hud-corner hud-br"></span>
+      <div class="hud-overlay-tl mono" id="poseMini">X 0.00  Y 0.00  θ 0.0°</div>
+      <canvas id="mapCanvas"></canvas>
+      <div class="radar-badge" id="radarBadge">US-016 LIVE</div>
+      <div class="map-hint" id="mapHint">TOCA EL MAPA PARA AÑADIR WAYPOINT</div>
+    </div>
+
+    <div class="inst-strip mono">
+      <div class="inst-cell">
+        <div class="inst-lbl">POS X</div>
+        <div class="inst-val"><span id="hudX">0.00</span><span class="inst-unit">m</span></div>
+      </div>
+      <div class="inst-cell">
+        <div class="inst-lbl">POS Y</div>
+        <div class="inst-val"><span id="hudY">0.00</span><span class="inst-unit">m</span></div>
+      </div>
+      <div class="inst-cell">
+        <div class="inst-lbl">RUMBO θ</div>
+        <div class="inst-val"><span id="hudTh">0.0</span><span class="inst-unit">°</span></div>
+      </div>
+      <div class="inst-cell">
+        <div class="inst-lbl">VELOCIDAD</div>
+        <div class="inst-val"><span id="hudV">0.00</span><span class="inst-unit">m/s</span></div>
+      </div>
+    </div>
+
+    <div class="map-tools">
+      <button class="btn" id="btnResetOdom">↺ RESET (0,0,0) Y MAPA</button>
+      <button class="btn" id="btnZoomFit">⊕ CENTRAR ENCUADRE</button>
+    </div>
+
+    <div class="sonar-grid">
+      <div class="sonar-box">
+        <div class="sonar-lbl"><span>US-L +35°</span><span class="sonar-val mono" id="valIzq">--</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="barIzq"></div></div>
+      </div>
+      <div class="sonar-box">
+        <div class="sonar-lbl"><span>US-C 0°</span><span class="sonar-val mono" id="valCen">--</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="barCen"></div></div>
+      </div>
+      <div class="sonar-box">
+        <div class="sonar-lbl"><span>US-R -35°</span><span class="sonar-val mono" id="valDer">--</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="barDer"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMNA DERECHA: CONSOLA DE CONTROL -->
+  <section class="control-deck">
+    <nav class="desktop-tabs">
+      <button class="tab-btn active" data-tab="tareas"><span class="tab-num">01</span>Tareas</button>
+      <button class="tab-btn" data-tab="joystick"><span class="tab-num">02</span>Control</button>
+      <button class="tab-btn" data-tab="params"><span class="tab-num">03</span>Ajuste</button>
+      <button class="tab-btn" data-tab="datos"><span class="tab-num">04</span>Datos</button>
+    </nav>
+
+    <!-- PESTAÑA 1: TAREAS -->
+    <div class="tab-panel active" id="tab-tareas">
+      <div class="sec-head">
+        <span class="sec-title"><strong>01</strong>Programas autónomos</span>
+      </div>
+
+      <div class="task-grid" id="taskGrid">
+        <button class="task-card" data-mode="T1">
+          <div class="task-code">T01</div>
+          <div class="task-name">Vel. constante</div>
+          <div class="task-desc">0.10 m/s · 20 s sin rumbo</div>
+        </button>
+        <button class="task-card" data-mode="T2">
+          <div class="task-code">T02</div>
+          <div class="task-name">Recta 2 m</div>
+          <div class="task-desc">2.00 m con rampa, sin rumbo</div>
+        </button>
+        <button class="task-card" data-mode="T3">
+          <div class="task-code">T03 · ROS 2</div>
+          <div class="task-name">Circunferencia</div>
+          <div class="task-desc">R=0.4 m · ω=2π/10 · 10 s</div>
+        </button>
+        <button class="task-card" data-mode="T4">
+          <div class="task-code">T04</div>
+          <div class="task-name">Recta con rumbo</div>
+          <div class="task-desc">2.00 m + control de θ</div>
+        </button>
+        <button class="task-card" data-mode="T6">
+          <div class="task-code">T06 · US-016</div>
+          <div class="task-name">Obstáculos</div>
+          <div class="task-desc">Para &lt;30 cm, reanuda &gt;38 cm</div>
+        </button>
+        <button class="task-card selected" data-mode="T7">
+          <div class="task-code">T05 / T07</div>
+          <div class="task-name">Follow the Carrot</div>
+          <div class="task-desc">Waypoints editables en mapa</div>
+        </button>
+      </div>
+
+      <!-- Subpanel Waypoints (solo visible cuando se elige T7) -->
+      <div class="subpanel show" id="subT7">
+        <div class="sub-block-head">
+          <span style="color:var(--accent-hi);">Waypoints · Follow the Carrot</span>
+          <label style="display:inline-flex; align-items:center; gap:7px; color:var(--text-dim); cursor:pointer;">
+            <span>Tocar mapa</span>
+            <input type="checkbox" id="chkTapMap" checked>
+          </label>
+        </div>
+        <div class="keybank">
+          <button class="btn" id="presetTri">Triángulo</button>
+          <button class="btn" id="presetSq">Cuadrado</button>
+          <button class="btn" id="presetLine">Recta 2m</button>
+          <button class="btn btn-amber" id="btnClearWp">Vaciar</button>
+        </div>
+        <div class="wp-list mono" id="wpList"></div>
+        <div class="row" style="margin-bottom:8px;">
+          <input type="number" step="0.05" id="wpNewX" placeholder="X (m)" style="width:82px;">
+          <input type="number" step="0.05" id="wpNewY" placeholder="Y (m)" style="width:82px;">
+          <button class="btn btn-sm btn-green" id="btnAddWp" style="flex:1;">+ Añadir punto</button>
+        </div>
+        <div class="toggle-row" style="margin-bottom:0;">
+          <span>Repetir trayectoria en bucle (hasta STOP)</span>
+          <input type="checkbox" id="chkLoopT7">
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <span>Pausa de seguridad de 3 s antes de arrancar</span>
+        <input type="checkbox" id="chkCountdown" checked>
+      </div>
+
+      <button class="btn btn-primary" id="btnStart">ARRANCAR PROGRAMA</button>
+    </div>
+
+    <!-- PESTAÑA 2: CONTROL MANUAL -->
+    <div class="tab-panel" id="tab-joystick">
+      <div class="sec-head">
+        <span class="sec-title"><strong>02</strong>Control manual y maniobras</span>
+        <span class="mono" id="joyReadout" style="font-size:0.74rem; color:var(--accent-hi);">v=0.00 · w=0.00</span>
+      </div>
+
+      <div class="seg-switch">
+        <button class="seg-btn active" id="btnDriveJoy">Joystick / Teclado</button>
+        <button class="seg-btn" id="btnDriveTilt">Volante IMU</button>
+      </div>
+
+      <!-- MODO A: JOYSTICK TÁCTIL + TECLADO -->
+      <div class="joy-container" id="panelJoy">
+        <div class="joy-zone" id="joyZone">
+          <div class="joy-cross-h"></div>
+          <div class="joy-cross-v"></div>
+          <div class="joy-knob" id="joyKnob"></div>
+        </div>
+        <div class="kbd-bar mono">
+          <span>TECLADO</span>
+          <span class="kbd-key" id="kbdW">W/↑</span>
+          <span class="kbd-key" id="kbdA">A/←</span>
+          <span class="kbd-key" id="kbdS">S/↓</span>
+          <span class="kbd-key" id="kbdD">D/→</span>
+          <span class="kbd-key" id="kbdSpace">SPACE STOP</span>
+        </div>
+      </div>
+
+      <!-- MODO B: VOLANTE POR INCLINACIÓN (IMU DEL MÓVIL) -->
+      <div class="tilt-wrap" id="panelTilt">
+        <div class="https-warn" id="httpsWarn">
+          El navegador exige <strong>HTTPS</strong> para leer el giroscopio del móvil.
+          <button class="btn btn-sm btn-amber" id="btnGoHttps" style="margin-top:6px; width:100%;">Abrir en HTTPS</button>
+        </div>
+
+        <button class="btn btn-accent" id="btnEnableImu" style="width:100%;">Activar sensor de inclinación</button>
+
+        <div class="tilt-gauge">
+          <div class="joy-cross-h"></div>
+          <div class="joy-cross-v"></div>
+          <div class="tilt-deadzone"></div>
+          <div class="tilt-dot idle" id="tiltDot"></div>
+        </div>
+
+        <div class="mono" id="tiltAngles" style="font-size:0.72rem; color:var(--text-muted);">
+          IMU en espera de activación
+        </div>
+
+        <button class="btn-deadman" id="btnDeadman">
+          MANTENER PULSADO PARA CONDUCIR
+        </button>
+      </div>
+
+      <!-- VELOCIDAD Y ASISTENTES -->
+      <div class="field" style="margin-top:6px; margin-bottom:8px;">
+        <label style="display:flex; justify-content:space-between;">
+          <span>Límite velocidad manual</span>
+          <span class="mono" id="velTeleopLbl" style="color:var(--text);">0.20 m/s</span>
+        </label>
+        <input type="range" id="rngTeleopVel" min="0.08" max="0.30" step="0.02" value="0.20">
+      </div>
+
+      <div class="toggle-row">
+        <span>Escudo anticolisión y haz US-016</span>
+        <input type="checkbox" id="chkShield" checked>
+      </div>
+      <div class="toggle-row">
+        <span>Modo «Ir aquí» tocando el mapa (Tap-to-Go)</span>
+        <input type="checkbox" id="chkTapGo">
+      </div>
+      <div class="toggle-row" style="margin-bottom:0;">
+        <span>Aviso sonoro y vibración por obstáculo</span>
+        <input type="checkbox" id="chkAlerts" checked>
+      </div>
+
+      <!-- GIROS RÁPIDOS SOBRE EL EJE -->
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <span style="color:var(--text-dim);">Alineación y giros sobre eje</span>
+          <span class="mono" style="color:var(--text-muted);">IN-PLACE</span>
+        </div>
+        <div class="keybank">
+          <button class="btn" id="btnTurnL90">↺ +90°</button>
+          <button class="btn" id="btnTurnR90">↻ -90°</button>
+          <button class="btn" id="btnTurn180">180°</button>
+          <button class="btn btn-accent" id="btnZeroTheta">θ → 0°</button>
+        </div>
+      </div>
+
+      <!-- RUTA GRABADA Y VUELTA A CASA -->
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <span style="color:var(--purple);">REC · Ruta grabada</span>
+          <span class="mono" id="routeInfo" style="color:var(--text-muted);">0 pts · 0.00 m</span>
+        </div>
+        <button class="btn btn-rth" id="btnRth">VOLVER AL INICIO (RTH)</button>
+        <div class="row" style="margin-top:6px; margin-bottom:0;">
+          <button class="btn btn-sm btn-purple" id="btnRouteToT7" style="flex:1;">Cargar en T5/T7</button>
+          <button class="btn btn-sm btn-amber" id="btnClearRoute">Borrar ruta</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 3: PARÁMETROS -->
+    <div class="tab-panel" id="tab-params">
+      <div class="sec-head">
+        <span class="sec-title"><strong>03</strong>Calibración en vivo</span>
+      </div>
+
+      <div class="param-sec">Geometría y PID · ESP32</div>
+      <div class="param-grid">
+        <div class="field"><label>r_rueda (m)</label><input type="number" step="0.0001" id="p_r_rueda"></div>
+        <div class="field"><label>l_eje (m)</label><input type="number" step="0.001" id="p_l_eje"></div>
+        <div class="field"><label>PID Kp</label><input type="number" step="0.1" id="p_pid_kp"></div>
+        <div class="field"><label>PID Ti (s)</label><input type="number" step="0.001" id="p_pid_ti"></div>
+        <div class="field"><label>PID Td (s)</label><input type="number" step="0.001" id="p_pid_td"></div>
+      </div>
+
+      <div class="param-sec">Control de navegación y US-016</div>
+      <div class="param-grid">
+        <div class="field"><label>VEL_BASE (m/s)</label><input type="number" step="0.01" id="p_vel_base"></div>
+        <div class="field"><label>K_THETA</label><input type="number" step="0.1" id="p_k_theta"></div>
+        <div class="field"><label>K_CARROT</label><input type="number" step="0.01" id="p_k_carrot"></div>
+        <div class="field"><label>Lookahead (m)</label><input type="number" step="0.02" id="p_dist_lookahead"></div>
+        <div class="field"><label>Parada US (cm)</label><input type="number" step="1" id="p_dist_parada_cm"></div>
+        <div class="field"><label>Reanudar (cm)</label><input type="number" step="1" id="p_dist_reanudar_cm"></div>
+      </div>
+
+      <div class="row" style="margin-top:14px; margin-bottom:0;">
+        <button class="btn btn-primary" id="btnApplyParams" style="flex:1; padding:10px;">Aplicar</button>
+        <button class="btn btn-green" id="btnSaveParams" style="flex:1; padding:10px;">Guardar PC</button>
+        <button class="btn btn-amber" id="btnResetParams" style="padding:10px;">Reset</button>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 4: TELEMETRÍA Y MATLAB -->
+    <div class="tab-panel" id="tab-datos">
+      <div class="sec-head">
+        <span class="sec-title"><strong>04</strong>Telemetría y registro</span>
+      </div>
+
+      <div class="kpi-grid mono">
+        <div class="kpi"><div class="kpi-lbl">X (m)</div><div class="kpi-val" id="kX">0.000</div></div>
+        <div class="kpi"><div class="kpi-lbl">Y (m)</div><div class="kpi-val" id="kY">0.000</div></div>
+        <div class="kpi"><div class="kpi-lbl">Rumbo θ</div><div class="kpi-val" id="kTh">0.0°</div></div>
+        <div class="kpi"><div class="kpi-lbl">v_ref (m/s)</div><div class="kpi-val" id="kV">0.00</div></div>
+        <div class="kpi"><div class="kpi-lbl">ω_ref (r/s)</div><div class="kpi-val" id="kW">0.00</div></div>
+        <div class="kpi"><div class="kpi-lbl">Muestras</div><div class="kpi-val" id="kLog">0</div></div>
+        <div class="kpi"><div class="kpi-lbl">ω_izq (r/s)</div><div class="kpi-val" id="kVi">0.00</div></div>
+        <div class="kpi"><div class="kpi-lbl">ω_der (r/s)</div><div class="kpi-val" id="kVd">0.00</div></div>
+        <div class="kpi"><div class="kpi-lbl">Obstáculo</div><div class="kpi-val" id="kObs">NO</div></div>
+      </div>
+
+      <div class="row">
+        <a class="btn btn-green" href="/api/export.txt" download="telemetria_robot.txt" style="flex:1; text-decoration:none;">Descargar .txt</a>
+        <button class="btn" id="btnSaveLogPC" style="flex:1;">Guardar en logs/</button>
+      </div>
+
+      <!-- GRÁFICAS EN TIEMPO REAL -->
+      <div class="chart-box">
+        <div class="chart-bar">
+          <div class="term-filters">
+            <button class="term-chip chart-chip active" data-cview="vel">Velocidades</button>
+            <button class="term-chip chart-chip" data-cview="theta">Rumbo θ</button>
+            <button class="term-chip chart-chip" data-cview="sonars">Sonares US</button>
+          </div>
+          <button class="btn btn-sm" id="btnChartClear" style="padding:3px 8px;">Limpiar</button>
+        </div>
+        <div class="chart-legend mono" id="chartLegend"></div>
+        <div class="chart-wrap">
+          <canvas id="chartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- TERMINAL EN VIVO DE DATOS RECIBIDOS -->
+      <div class="term-box">
+        <div class="term-bar">
+          <div class="term-filters">
+            <button class="term-chip active" data-tfilter="all">Todo</button>
+            <button class="term-chip" data-tfilter="pose">Pose</button>
+            <button class="term-chip" data-tfilter="sonars">US-016</button>
+            <button class="term-chip" data-tfilter="cmd">Cmd</button>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm" id="btnTermPause" style="padding:3px 8px;">Pausar</button>
+            <button class="btn btn-sm btn-amber" id="btnTermClear" style="padding:3px 8px;">Limpiar</button>
+          </div>
+        </div>
+        <div class="term-out mono" id="termOut">Esperando trama ROS 2...</div>
+      </div>
+
+      <div class="matlab-snip mono">
+        % MATLAB<br>
+        d = load('telemetria_robot.txt');<br>
+        plot(d(:,2), d(:,3), 'LineWidth', 1.8); grid on; axis equal;
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- NAVEGACIÓN INFERIOR (SOLO MÓVIL) -->
+<nav class="bottom-nav">
+  <button class="tab-btn active" data-tab="tareas">Tareas</button>
+  <button class="tab-btn" data-tab="joystick">Control</button>
+  <button class="tab-btn" data-tab="params">Ajuste</button>
+  <button class="tab-btn" data-tab="datos">Datos</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+// Geometría original de los 3 US-016 en el parachoques (±35°)
+const SONAR_SPECS = [
+  { key: 'd_izq', ox: 0.14, oy:  0.06, ang:  35 * Math.PI / 180 },
+  { key: 'd_cen', ox: 0.18, oy:  0.00, ang:   0 },
+  { key: 'd_der', ox: 0.14, oy: -0.06, ang: -35 * Math.PI / 180 },
+];
+
+let selectedMode = 'T7';
+let activeTab = 'tareas';
+let driveSubMode = 'joy'; // 'joy' | 'tilt'
+let state = {
+  connected: false, sim_mode: false, modo: 'IDLE', running: false,
+  fase_texto: 'Conectando...', t: 0, x: 0, y: 0, theta: 0, theta_deg: 0,
+  v_cmd: 0, w_cmd: 0, v_izq: 0, v_der: 0, d_izq: 307, d_cen: 307, d_der: 307,
+  obstaculo: false, escudo_teleop: true, dist_parada_cm: 30,
+  trail: [], waypoints: [[0,0],[1,1],[0,1],[0,0]],
+  recorded_path: [], recorded_len_m: 0, rth_waypoints: [],
+  detected_hits: [], log_count: 0, https_port: 8443
+};
+let paramsCache = {};
+let localWaypoints = [[0,0],[1,1],[0,1],[0,0]];
+let viewBounds = { xMin: -0.35, xMax: 1.85, yMin: -0.55, yMax: 1.35 };
+
+function showToast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+async function apiPost(url, body = {}) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+function updateMapHint() {
+  const hint = $('mapHint');
+  if (activeTab === 'joystick' && $('chkTapGo').checked) {
+    hint.textContent = 'TAP-TO-GO · TOCA EL MAPA PARA IR A ESE PUNTO';
+    hint.classList.add('show');
+  } else if (activeTab === 'tareas' && selectedMode === 'T7' && $('chkTapMap').checked) {
+    hint.textContent = 'TOCA EL MAPA PARA AÑADIR WAYPOINT';
+    hint.classList.add('show');
+  } else {
+    hint.classList.remove('show');
+  }
+}
+
+/* ---- Pestañas ---- */
+function switchTab(name) {
+  activeTab = name;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (window.innerWidth < 900) {
+    $('mapSection').style.display = (name === 'tareas' || name === 'joystick') ? 'block' : 'none';
+  } else {
+    $('mapSection').style.display = 'block';
+  }
+  if (name !== 'joystick') {
+    releaseJoy();
+    releaseDeadman();
+    releaseKeys();
+  }
+  updateMapHint();
+  resizeCanvas();
+  if (name === 'datos') resizeChartCanvas();
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+/* ---- Pantalla completa ---- */
+$('btnFullscreen').addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => showToast('En iPad/iPhone usa Compartir → Añadir a inicio'));
+  } else {
+    document.exitFullscreen?.();
+  }
+});
+
+/* ---- STOP y Reset ---- */
+$('btnStop').addEventListener('click', async () => {
+  releaseJoy();
+  releaseDeadman();
+  releaseKeys();
+  await apiPost('/api/stop');
+  showToast('STOP enviado');
+});
+$('btnResetOdom').addEventListener('click', async () => {
+  await apiPost('/api/reset_odom');
+  state.trail = [];
+  state.detected_hits = [];
+  state.recorded_path = [];
+  state.rth_waypoints = [];
+  state.goto_target = null;
+  showToast('Odometría, mapa y ruta a (0,0,0)');
+  drawMap();
+});
+$('btnZoomFit').addEventListener('click', () => { fitBoundsForMode(); drawMap(); });
+
+/* ---- Selección de tarea ---- */
+function updateModeUI(mode) {
+  selectedMode = mode;
+  document.querySelectorAll('.task-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === mode));
+  $('subT7').classList.toggle('show', mode === 'T7');
+  updateMapHint();
+  $('modeBadge').textContent = mode;
+  fitBoundsForMode();
+  drawMap();
+}
+document.querySelectorAll('.task-card').forEach(c => c.addEventListener('click', () => updateModeUI(c.dataset.mode)));
+$('chkTapMap').addEventListener('change', updateMapHint);
+$('chkTapGo').addEventListener('change', () => {
+  updateMapHint();
+  if ($('chkTapGo').checked) showToast('TAP-TO-GO ACTIVO · TOCA EL MAPA');
+});
+
+$('btnStart').addEventListener('click', async () => {
+  await apiPost('/api/params', {
+    params: {
+      cuenta_atras_3s: $('chkCountdown').checked,
+      bucle_t7: $('chkLoopT7').checked,
+    },
+    save: false,
+  });
+  const r = await apiPost('/api/start', { modo: selectedMode });
+  if (r.ok) showToast('Arrancando ' + selectedMode);
+  else showToast('Error: ' + (r.error || ''));
+});
+
+/* ---- Waypoints T7 ---- */
+function renderWaypoints() {
+  const box = $('wpList');
+  box.innerHTML = '';
+  localWaypoints.forEach((wp, i) => {
+    const div = document.createElement('div');
+    div.className = 'wp-item';
+    div.innerHTML = `<span>#${i}: (${wp[0].toFixed(2)}, ${wp[1].toFixed(2)}) m</span>` +
+      `<button class="btn btn-sm" style="padding:2px 7px;" onclick="removeWp(${i})">✕</button>`;
+    box.appendChild(div);
+  });
+  drawMap();
+}
+window.removeWp = async (idx) => {
+  if (localWaypoints.length <= 2) { showToast('Mínimo 2 puntos'); return; }
+  localWaypoints.splice(idx, 1);
+  await pushWaypoints();
+};
+async function pushWaypoints() {
+  renderWaypoints();
+  await apiPost('/api/waypoints', { waypoints: localWaypoints });
+}
+$('btnAddWp').addEventListener('click', async () => {
+  const x = parseFloat($('wpNewX').value);
+  const y = parseFloat($('wpNewY').value);
+  if (isNaN(x) || isNaN(y)) return;
+  localWaypoints.push([x, y]);
+  $('wpNewX').value = ''; $('wpNewY').value = '';
+  await pushWaypoints();
+});
+$('presetSq').addEventListener('click', async () => { localWaypoints = [[0,0],[1,0],[1,1],[0,1],[0,0]]; await pushWaypoints(); showToast('Cuadrado 1×1 m'); });
+$('presetLine').addEventListener('click', async () => { localWaypoints = [[0,0],[2,0]]; await pushWaypoints(); showToast('Recta 2 m'); });
+$('presetTri').addEventListener('click', async () => { localWaypoints = [[0,0],[1,1],[0,1],[0,0]]; await pushWaypoints(); showToast('Triángulo'); });
+$('btnClearWp').addEventListener('click', () => { localWaypoints = [[0,0]]; renderWaypoints(); showToast('Toca el mapa para añadir puntos'); });
+
+/* ---- Parámetros ---- */
+const PARAM_IDS = [
+  'r_rueda','l_eje','pid_kp','pid_ti','pid_td',
+  'vel_base','k_theta','k_carrot','dist_lookahead','dist_parada_cm','dist_reanudar_cm'
+];
+function fillParamsUI(p) {
+  paramsCache = p;
+  PARAM_IDS.forEach(k => { if ($('p_' + k) && p[k] !== undefined) $('p_' + k).value = p[k]; });
+  $('chkCountdown').checked = !!p.cuenta_atras_3s;
+  $('chkShield').checked = !!p.escudo_teleop;
+  $('chkLoopT7').checked = !!p.bucle_t7;
+  $('rngTeleopVel').value = p.vel_teleop_max ?? 0.20;
+  $('velTeleopLbl').textContent = Number($('rngTeleopVel').value).toFixed(2) + ' m/s';
+}
+function readParamsUI() {
+  const out = {};
+  PARAM_IDS.forEach(k => {
+    const v = parseFloat($('p_' + k).value);
+    if (!isNaN(v)) out[k] = v;
+  });
+  out.cuenta_atras_3s = $('chkCountdown').checked;
+  out.escudo_teleop = $('chkShield').checked;
+  out.bucle_t7 = $('chkLoopT7').checked;
+  out.vel_teleop_max = parseFloat($('rngTeleopVel').value);
+  return out;
+}
+$('btnApplyParams').addEventListener('click', async () => {
+  await apiPost('/api/params', { params: readParamsUI(), save: false });
+  showToast('Parámetros aplicados en vivo');
+});
+$('btnSaveParams').addEventListener('click', async () => {
+  await apiPost('/api/params', { params: readParamsUI(), save: true });
+  showToast('Parámetros guardados en PC');
+});
+$('btnResetParams').addEventListener('click', async () => {
+  const r = await apiPost('/api/params/reset');
+  if (r.ok) { fillParamsUI(r.params); localWaypoints = r.waypoints; renderWaypoints(); showToast('Valores de fábrica restaurados'); }
+});
+$('rngTeleopVel').addEventListener('input', () => {
+  $('velTeleopLbl').textContent = Number($('rngTeleopVel').value).toFixed(2) + ' m/s';
+});
+$('rngTeleopVel').addEventListener('change', () => apiPost('/api/params', { params: { vel_teleop_max: parseFloat($('rngTeleopVel').value) }, save: false }));
+$('chkShield').addEventListener('change', () => apiPost('/api/params', { params: { escudo_teleop: $('chkShield').checked }, save: false }));
+$('chkLoopT7').addEventListener('change', () => apiPost('/api/params', { params: { bucle_t7: $('chkLoopT7').checked }, save: false }));
+$('btnSaveLogPC').addEventListener('click', async () => {
+  const r = await apiPost('/api/save_log');
+  if (r.ok) showToast('Guardado: logs/' + r.filename);
+});
+
+/* ---- Submodo Joystick vs Volante IMU ---- */
+function setDriveSubMode(sub) {
+  driveSubMode = sub;
+  $('btnDriveJoy').classList.toggle('active', sub === 'joy');
+  $('btnDriveTilt').classList.toggle('active', sub === 'tilt');
+  $('panelJoy').style.display = (sub === 'joy') ? 'flex' : 'none';
+  $('panelTilt').classList.toggle('show', sub === 'tilt');
+  releaseJoy();
+  releaseDeadman();
+  if (sub === 'tilt') {
+    const needHttps = !window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+    $('httpsWarn').classList.toggle('show', needHttps);
+  }
+}
+$('btnDriveJoy').addEventListener('click', () => setDriveSubMode('joy'));
+$('btnDriveTilt').addEventListener('click', () => setDriveSubMode('tilt'));
+$('btnGoHttps').addEventListener('click', () => {
+  const port = state.https_port || 8443;
+  window.location.href = `https://${location.hostname}:${port}/`;
+});
+
+/* ---- Joystick táctil ---- */
+const joyZone = $('joyZone');
+const joyKnob = $('joyKnob');
+let joyActive = false, joyV = 0, joyW = 0, joyTimer = null;
+
+function setJoyFromEvent(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const maxR = rect.width / 2 - 33;
+  let dx = clientX - cx;
+  let dy = clientY - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) { dx = dx / dist * maxR; dy = dy / dist * maxR; }
+  joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  joyV = -dy / maxR;
+  joyW = -dx / maxR;
+  const vmax = parseFloat($('rngTeleopVel').value) || 0.2;
+  $('joyReadout').textContent = `v=${(joyV * vmax).toFixed(2)} · w=${(joyW * 1.4).toFixed(2)}`;
+}
+function releaseJoy() {
+  if (!joyActive) return;
+  joyActive = false; joyV = 0; joyW = 0;
+  joyKnob.style.transform = 'translate(-50%, -50%)';
+  $('joyReadout').textContent = 'v=0.00 · w=0.00';
+  clearInterval(joyTimer); joyTimer = null;
+  apiPost('/api/teleop', { v: 0, w: 0, source: 'joystick' });
+}
+joyZone.addEventListener('pointerdown', (e) => {
+  joyZone.setPointerCapture(e.pointerId);
+  joyActive = true;
+  setJoyFromEvent(e.clientX, e.clientY);
+  apiPost('/api/teleop', { v: joyV, w: joyW, source: 'joystick' });
+  joyTimer = setInterval(() => { if (joyActive) apiPost('/api/teleop', { v: joyV, w: joyW, source: 'joystick' }); }, 80);
+});
+joyZone.addEventListener('pointermove', (e) => { if (joyActive) setJoyFromEvent(e.clientX, e.clientY); });
+joyZone.addEventListener('pointerup', releaseJoy);
+joyZone.addEventListener('pointercancel', releaseJoy);
+
+/* ---- Volante por Inclinación (Acelerómetro 3D sin bloqueo en horizontal + Dead-Man Switch) ---- */
+let imuEnabled = false, deadmanHeld = false, hasGravityData = false;
+let gravitySign = 1; // +1 en Android/W3C, -1 en iOS Safari (autodetectado al pulsar)
+let curPitch = 45, curRoll = 0, zeroPitch = 45, zeroRoll = 0;
+let rawAccX = 0, rawAccY = 0, rawAccZ = 0;
+let tiltV = 0, tiltW = 0, tiltTimer = null;
+
+function getScreenAngle() {
+  if (screen.orientation && typeof screen.orientation.angle === 'number') {
+    return ((screen.orientation.angle % 360) + 360) % 360;
+  }
+  const wo = typeof window.orientation === 'number' ? window.orientation : 0;
+  return ((wo % 360) + 360) % 360;
+}
+
+function projectScreenGravity(ax, ay, az, ang) {
+  // Convierte aceleración del dispositivo a ejes de la pantalla: (Derecha, Arriba, Fuera)
+  if (ang === 90)  return { sr: -ay, su:  ax, so: az };
+  if (ang === 270) return { sr:  ay, su: -ax, so: az };
+  if (ang === 180) return { sr: -ax, su: -ay, so: az };
+  return { sr: ax, su: ay, so: az };
+}
+
+function mapTiltAxis(deltaDeg, dead = 6, maxDeg = 28) {
+  const a = Math.abs(deltaDeg);
+  if (a <= dead) return 0;
+  const s = Math.min(1, (a - dead) / (maxDeg - dead));
+  return deltaDeg >= 0 ? s : -s;
+}
+
+function updateTiltUI(dPitch, dRoll) {
+  // dPitch > 0: inclinar parte superior hacia delante -> avanzar (+v)
+  // dRoll  > 0: bajar mano izquierda / subir derecha   -> girar izquierda (+w)
+  tiltV = mapTiltAxis(dPitch, 6, 28);
+  tiltW = mapTiltAxis(dRoll,  6, 26);
+
+  const maxPx = 68;
+  const dotX = -tiltW * maxPx;
+  const dotY = -tiltV * maxPx;
+  $('tiltDot').style.transform = `translate(calc(-50% + ${dotX.toFixed(1)}px), calc(-50% + ${dotY.toFixed(1)}px))`;
+  $('tiltDot').classList.toggle('idle', !deadmanHeld);
+
+  const ang = getScreenAngle();
+  const orientTxt = (ang === 90 || ang === 270) ? `Horizontal (${ang}°)` : `Vertical (${ang}°)`;
+  if (deadmanHeld) {
+    const vmax = parseFloat($('rngTeleopVel').value) || 0.2;
+    $('joyReadout').textContent = `v=${(tiltV * vmax).toFixed(2)} · w=${(tiltW * 1.4).toFixed(2)}`;
+    $('tiltAngles').textContent = `${orientTxt} · Δadel=${dPitch.toFixed(0)}° · Δgiro=${dRoll.toFixed(0)}°`;
+  } else {
+    $('tiltAngles').textContent = `Sensor activo · ${orientTxt}`;
+  }
+}
+
+function onDeviceMotion(ev) {
+  const ag = ev.accelerationIncludingGravity;
+  if (!ag || (ag.x === null && ag.y === null && ag.z === null)) return;
+  rawAccX = ag.x || 0; rawAccY = ag.y || 0; rawAccZ = ag.z || 0;
+  hasGravityData = true;
+
+  const ang = getScreenAngle();
+  const g = projectScreenGravity(rawAccX, rawAccY, rawAccZ, ang);
+  if (!deadmanHeld) {
+    // Autodetecta convención Android (+g) vs iOS (-g) en postura normal mirando la pantalla
+    gravitySign = ((g.su + g.so) >= 0) ? 1 : -1;
+  }
+  const sr = gravitySign * g.sr, su = gravitySign * g.su, so = gravitySign * g.so;
+  const mag = Math.hypot(sr, su, so);
+  if (mag < 1.0) return;
+
+  const ux = Math.max(-1, Math.min(1, sr / mag));
+  const uy = su / mag;
+  const uz = so / mag;
+
+  // Pitch continuo 0° (vertical) -> 45° (cómodo) -> 90° (plano) -> 120° (inclinado adelante), sin salto de Euler
+  curPitch = Math.atan2(uz, uy) * 180 / Math.PI;
+  // Roll tipo volante de coche: bajar lado izquierdo sube ux -> +w (girar izquierda)
+  curRoll  = Math.asin(ux) * 180 / Math.PI;
+
+  const dPitch = deadmanHeld ? (curPitch - zeroPitch) : 0;
+  const dRoll  = deadmanHeld ? (curRoll  - zeroRoll)  : 0;
+  updateTiltUI(dPitch, dRoll);
+}
+
+function onDeviceOrientationFallback(ev) {
+  if (hasGravityData) return; // Prioridad total a acelerómetro 3D (sin gimbal lock en horizontal)
+  if (ev.beta === null && ev.gamma === null) return;
+  const b = ev.beta ?? 0, g = ev.gamma ?? 0;
+  const ang = getScreenAngle();
+  let p = -b, r = -g;
+  if (ang === 90)       { p = g;  r = -b; }
+  else if (ang === 270) { p = -g; r = b;  }
+  else if (ang === 180) { p = b;  r = g;  }
+  curPitch = p; curRoll = r;
+  updateTiltUI(deadmanHeld ? (curPitch - zeroPitch) : 0, deadmanHeld ? (curRoll - zeroRoll) : 0);
+}
+
+async function enableImu() {
+  if (typeof DeviceMotionEvent === 'undefined' && typeof DeviceOrientationEvent === 'undefined') {
+    showToast('Este navegador/PC no tiene sensor de inclinación');
+    return;
+  }
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const r1 = await DeviceMotionEvent.requestPermission();
+      if (r1 !== 'granted') { showToast('Permiso de acelerómetro denegado'); return; }
+    }
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      await DeviceOrientationEvent.requestPermission().catch(() => {});
+    }
+    if (!imuEnabled) {
+      window.addEventListener('devicemotion', onDeviceMotion);
+      window.addEventListener('deviceorientation', onDeviceOrientationFallback);
+      imuEnabled = true;
+    }
+    $('btnEnableImu').textContent = 'IMU ACTIVO (VERTICAL / HORIZONTAL)';
+    $('btnEnableImu').className = 'btn btn-green';
+    showToast('Volante listo · mantén pulsado para conducir');
+  } catch (err) {
+    showToast('Requiere HTTPS para leer los sensores');
+  }
+}
+$('btnEnableImu').addEventListener('click', enableImu);
+
+const btnDeadman = $('btnDeadman');
+function releaseDeadman() {
+  if (!deadmanHeld) return;
+  deadmanHeld = false;
+  tiltV = 0; tiltW = 0;
+  btnDeadman.classList.remove('holding');
+  btnDeadman.textContent = 'MANTENER PULSADO PARA CONDUCIR';
+  $('tiltDot').classList.add('idle');
+  $('tiltDot').style.transform = 'translate(-50%, -50%)';
+  $('joyReadout').textContent = 'v=0.00 · w=0.00';
+  clearInterval(tiltTimer); tiltTimer = null;
+  apiPost('/api/teleop', { v: 0, w: 0, source: 'tilt' });
+}
+btnDeadman.addEventListener('pointerdown', async (e) => {
+  e.preventDefault();
+  if (!imuEnabled) {
+    await enableImu();
+    if (!imuEnabled) return;
+  }
+  btnDeadman.setPointerCapture(e.pointerId);
+  zeroPitch = curPitch;
+  zeroRoll = curRoll;
+  deadmanHeld = true;
+  btnDeadman.classList.add('holding');
+  btnDeadman.textContent = 'CONDUCIENDO · SUELTA PARA FRENAR';
+  apiPost('/api/teleop', { v: 0, w: 0, source: 'tilt' });
+  tiltTimer = setInterval(() => {
+    if (deadmanHeld) apiPost('/api/teleop', { v: tiltV, w: tiltW, source: 'tilt' });
+  }, 80);
+});
+btnDeadman.addEventListener('pointerup', releaseDeadman);
+btnDeadman.addEventListener('pointercancel', releaseDeadman);
+window.addEventListener('blur', () => { releaseJoy(); releaseDeadman(); releaseKeys(); });
+
+/* ---- Conducción por teclado PC (WASD / Flechas + Espacio = STOP) ---- */
+const keysDown = new Set();
+let keyTimer = null;
+
+function updateKeyboardUI() {
+  const up = keysDown.has('w') || keysDown.has('arrowup');
+  const dn = keysDown.has('s') || keysDown.has('arrowdown');
+  const lt = keysDown.has('a') || keysDown.has('arrowleft');
+  const rt = keysDown.has('d') || keysDown.has('arrowright');
+  $('kbdW').classList.toggle('pressed', up);
+  $('kbdS').classList.toggle('pressed', dn);
+  $('kbdA').classList.toggle('pressed', lt);
+  $('kbdD').classList.toggle('pressed', rt);
+}
+
+function sendKeyboardTeleop() {
+  const up = keysDown.has('w') || keysDown.has('arrowup');
+  const dn = keysDown.has('s') || keysDown.has('arrowdown');
+  const lt = keysDown.has('a') || keysDown.has('arrowleft');
+  const rt = keysDown.has('d') || keysDown.has('arrowright');
+  const kv = (up ? 1 : 0) - (dn ? 1 : 0);
+  const kw = (lt ? 1 : 0) - (rt ? 1 : 0);
+  const vmax = parseFloat($('rngTeleopVel').value) || 0.2;
+  $('joyReadout').textContent = `v=${(kv * vmax).toFixed(2)} · w=${(kw * 1.4).toFixed(2)}`;
+  apiPost('/api/teleop', { v: kv, w: kw, source: 'keyboard' });
+}
+
+function releaseKeys() {
+  if (keysDown.size === 0 && !keyTimer) return;
+  keysDown.clear();
+  updateKeyboardUI();
+  clearInterval(keyTimer);
+  keyTimer = null;
+  $('joyReadout').textContent = 'v=0.00 · w=0.00';
+  apiPost('/api/teleop', { v: 0, w: 0, source: 'keyboard' });
+}
+
+window.addEventListener('keydown', async (e) => {
+  const tag = (document.activeElement?.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (activeTab !== 'joystick') return;
+
+  const k = e.key.toLowerCase();
+  if (k === ' ') {
+    e.preventDefault();
+    $('kbdSpace').classList.add('pressed');
+    setTimeout(() => $('kbdSpace').classList.remove('pressed'), 180);
+    releaseJoy(); releaseDeadman(); releaseKeys();
+    await apiPost('/api/stop');
+    showToast('STOP enviado (Espacio)');
+    return;
+  }
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    e.preventDefault();
+    if (!keysDown.has(k)) {
+      keysDown.add(k);
+      updateKeyboardUI();
+      sendKeyboardTeleop();
+      if (!keyTimer) {
+        keyTimer = setInterval(() => { if (keysDown.size > 0) sendKeyboardTeleop(); }, 80);
+      }
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (keysDown.has(k)) {
+    keysDown.delete(k);
+    updateKeyboardUI();
+    if (keysDown.size === 0) {
+      releaseKeys();
+    } else {
+      sendKeyboardTeleop();
+    }
+  }
+});
+
+/* ---- Giros rápidos, Ruta grabada y Vuelta a Casa (RTH) ---- */
+async function triggerTurn(payload, okMsg) {
+  releaseJoy();
+  releaseDeadman();
+  releaseKeys();
+  const r = await apiPost('/api/turn', payload);
+  if (r.ok) showToast(okMsg);
+  else showToast(r.error || 'No se pudo iniciar el giro');
+}
+$('btnTurnL90').addEventListener('click', () => triggerTurn({ delta_deg: 90 }, 'GIRO +90° (IZQ)'));
+$('btnTurnR90').addEventListener('click', () => triggerTurn({ delta_deg: -90 }, 'GIRO -90° (DER)'));
+$('btnTurn180').addEventListener('click', () => triggerTurn({ delta_deg: 180 }, 'GIRO 180°'));
+$('btnZeroTheta').addEventListener('click', () => triggerTurn({ absolute_deg: 0 }, 'ALINEANDO θ → 0°'));
+
+$('btnRth').addEventListener('click', async () => {
+  releaseJoy();
+  releaseDeadman();
+  releaseKeys();
+  const r = await apiPost('/api/start', { modo: 'RTH' });
+  if (r.ok) showToast('RTH · VOLVIENDO AL INICIO');
+  else showToast(r.error || 'No se pudo iniciar RTH');
+});
+$('btnClearRoute').addEventListener('click', async () => {
+  await apiPost('/api/clear_route');
+  state.recorded_path = [];
+  state.rth_waypoints = [];
+  showToast('Ruta grabada borrada');
+  drawMap();
+});
+$('btnRouteToT7').addEventListener('click', async () => {
+  const r = await apiPost('/api/route_to_waypoints');
+  if (r.ok) {
+    localWaypoints = r.waypoints;
+    renderWaypoints();
+    updateModeUI('T7');
+    switchTab('tareas');
+    showToast(`Ruta de ${r.waypoints.length} puntos cargada en T5/T7`);
+  } else {
+    showToast(r.error || 'Conduce primero un poco');
+  }
+});
+
+/* ---- Canvas 2D HiDPI + Haz de sensores + Detecciones en rojo ---- */
+const canvas = $('mapCanvas');
+const ctx = canvas.getContext('2d');
+let mapTransform = { scale: 100, ox: 0, oy: 0 };
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width < 10) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawMap();
+}
+window.addEventListener('resize', () => { resizeCanvas(); resizeChartCanvas(); });
+
+function shouldShowSensorRadar() {
+  const m = state.running && state.modo !== 'IDLE' ? state.modo : selectedMode;
+  if (m === 'T6') return true;
+  if (state.modo === 'TELEOP' || state.modo === 'RTH' || state.modo === 'GOTO') return !!state.escudo_teleop;
+  if (activeTab === 'joystick' && $('chkShield').checked) return true;
+  return false;
+}
+
+function fitBoundsForMode() {
+  const m = state.running && state.modo !== 'IDLE' ? state.modo : selectedMode;
+  if (m === 'T3') {
+    viewBounds = { xMin: -0.65, xMax: 0.65, yMin: -0.20, yMax: 1.00 };
+  } else if (m === 'T7') {
+    let x0 = -0.25, x1 = 1.6, y0 = -0.35, y1 = 1.35;
+    localWaypoints.forEach(p => { x0 = Math.min(x0, p[0]-0.3); x1 = Math.max(x1, p[0]+0.3); y0 = Math.min(y0, p[1]-0.3); y1 = Math.max(y1, p[1]+0.3); });
+    viewBounds = { xMin: x0, xMax: x1, yMin: y0, yMax: y1 };
+  } else if (m === 'TELEOP' || m === 'RTH' || m === 'GOTO') {
+    let x0 = -0.8, x1 = 1.6, y0 = -0.9, y1 = 0.9;
+    const pts = [...(state.recorded_path || []), [state.x, state.y]];
+    if (state.goto_target) pts.push(state.goto_target);
+    pts.forEach(p => { x0 = Math.min(x0, p[0]-0.45); x1 = Math.max(x1, p[0]+0.45); y0 = Math.min(y0, p[1]-0.45); y1 = Math.max(y1, p[1]+0.45); });
+    viewBounds = { xMin: x0, xMax: x1, yMin: y0, yMax: y1 };
+  } else {
+    viewBounds = { xMin: -0.25, xMax: 2.35, yMin: -0.75, yMax: 0.75 };
+  }
+}
+
+function ensureRobotInView() {
+  const pad = 0.30;
+  if (state.x - pad < viewBounds.xMin) viewBounds.xMin = state.x - pad;
+  if (state.x + pad > viewBounds.xMax) viewBounds.xMax = state.x + pad;
+  if (state.y - pad < viewBounds.yMin) viewBounds.yMin = state.y - pad;
+  if (state.y + pad > viewBounds.yMax) viewBounds.yMax = state.y + pad;
+}
+
+function worldToCanvas(wx, wy) {
+  return [mapTransform.ox + wx * mapTransform.scale, mapTransform.oy - wy * mapTransform.scale];
+}
+function canvasToWorld(cx, cy) {
+  return [(cx - mapTransform.ox) / mapTransform.scale, (mapTransform.oy - cy) / mapTransform.scale];
+}
+
+canvas.addEventListener('click', async (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const [wx, wy] = canvasToWorld(e.clientX - rect.left, e.clientY - rect.top);
+  const rx = Math.round(wx * 20) / 20;
+  const ry = Math.round(wy * 20) / 20;
+
+  if (activeTab === 'joystick' && $('chkTapGo').checked) {
+    releaseJoy();
+    releaseDeadman();
+    releaseKeys();
+    const r = await apiPost('/api/goto', { x: rx, y: ry });
+    if (r.ok) showToast(`GOTO (${rx.toFixed(2)}, ${ry.toFixed(2)}) m`);
+    else showToast(r.error || 'No se pudo iniciar GOTO');
+    return;
+  }
+
+  if (selectedMode !== 'T7' || !$('chkTapMap').checked || activeTab !== 'tareas') return;
+  localWaypoints.push([rx, ry]);
+  await pushWaypoints();
+  showToast(`Waypoint (${rx.toFixed(2)}, ${ry.toFixed(2)}) añadido`);
+});
+
+function drawSensorBeamsAndHits(sc) {
+  const showRadar = shouldShowSensorRadar();
+  $('radarBadge').classList.toggle('show', showRadar);
+  if (!showRadar) return;
+
+  // 1. Puntos rojos persistentes detectados por los sensores US-016
+  if (state.detected_hits && state.detected_hits.length > 0) {
+    for (const [hx, hy] of state.detected_hits) {
+      const [px, py] = worldToCanvas(hx, hy);
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 2. Haces cónicos vivos de los 3 US-016 (izq +35°, cen 0°, der -35°)
+  const c = Math.cos(state.theta), s = Math.sin(state.theta);
+  const halfCone = 12 * Math.PI / 180;
+  const maxVisualM = 0.90;
+  const dStopCm = state.dist_parada_cm || 30;
+  const maxHitCm = Math.max(55, dStopCm + 25);
+
+  for (const sp of SONAR_SPECS) {
+    const dCm = Number(state[sp.key]) || 307;
+    const detected = (dCm > 7 && dCm < maxHitCm);
+    const danger = (dCm > 7 && dCm < dStopCm);
+    const caution = (dCm >= dStopCm && dCm < maxHitCm);
+    const lenM = Math.min(maxVisualM, Math.max(0.06, dCm / 100));
+
+    // Origen del sensor en coordenadas del mundo
+    const sxW = state.x + sp.ox * c - sp.oy * s;
+    const syW = state.y + sp.ox * s + sp.oy * c;
+    const [sx, sy] = worldToCanvas(sxW, syW);
+    const dirCanvas = -(state.theta + sp.ang); // Eje Y invertido en canvas
+
+    const rPx = lenM * sc;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.arc(sx, sy, rPx, dirCanvas - halfCone, dirCanvas + halfCone);
+    ctx.closePath();
+
+    if (danger) {
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.30)';
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
+    } else if (caution) {
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+    } else {
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.11)';
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.34)';
+    }
+    ctx.lineWidth = 1.2;
+    ctx.fill();
+    ctx.stroke();
+
+    // Arco rojo brillante en el frente del haz cuando detecta un objeto real (< 100 cm)
+    if (detected) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, rPx, dirCanvas - halfCone, dirCanvas + halfCone);
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = danger ? 4.5 : 3.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawMap() {
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if (!W || !H) return;
+  ctx.clearRect(0, 0, W, H);
+
+  if (state.running) ensureRobotInView();
+
+  const b = viewBounds;
+  const pad = 22;
+  const sx = (W - 2*pad) / Math.max(0.2, b.xMax - b.xMin);
+  const sy = (H - 2*pad) / Math.max(0.2, b.yMax - b.yMin);
+  const sc = Math.min(sx, sy);
+  const cxW = (b.xMin + b.xMax) / 2, cyW = (b.yMin + b.yMax) / 2;
+  mapTransform = { scale: sc, ox: W/2 - cxW * sc, oy: H/2 + cyW * sc };
+
+  // Cuadrícula cada 0.25 m (tema carbón / telemetría)
+  ctx.lineWidth = 1;
+  for (let gx = Math.floor(b.xMin*4)/4; gx <= b.xMax + 0.25; gx += 0.25) {
+    const [x] = worldToCanvas(gx, 0);
+    ctx.strokeStyle = Math.abs(gx) < 1e-4 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.055)';
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let gy = Math.floor(b.yMin*4)/4; gy <= b.yMax + 0.25; gy += 0.25) {
+    const [, y] = worldToCanvas(0, gy);
+    ctx.strokeStyle = Math.abs(gy) < 1e-4 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.055)';
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Referencia específica según la tarea
+  const m = state.running && state.modo !== 'IDLE' ? state.modo : selectedMode;
+  if (['T1','T2','T4','T6'].includes(m) && activeTab !== 'joystick') {
+    const [x0, y0] = worldToCanvas(0, 0);
+    const [x1, y1] = worldToCanvas(2.0, 0);
+    ctx.strokeStyle = 'rgba(255,122,69,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#ff5a1f'; ctx.beginPath(); ctx.arc(x1, y1, 5, 0, Math.PI*2); ctx.fill();
+  } else if (m === 'T3' && activeTab !== 'joystick') {
+    const [cx, cy] = worldToCanvas(0, 0.40);
+    ctx.strokeStyle = 'rgba(255,122,69,0.65)'; ctx.lineWidth = 2; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.arc(cx, cy, 0.40 * sc, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  } else if (m === 'T7' && activeTab !== 'joystick') {
+    if (localWaypoints.length >= 2) {
+      ctx.strokeStyle = 'rgba(255,122,69,0.6)'; ctx.lineWidth = 2; ctx.setLineDash([5,4]);
+      ctx.beginPath();
+      localWaypoints.forEach((p, i) => {
+        const [px, py] = worldToCanvas(p[0], p[1]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    localWaypoints.forEach((p, i) => {
+      const [px, py] = worldToCanvas(p[0], p[1]);
+      ctx.fillStyle = i === localWaypoints.length - 1 ? '#22c55e' : '#ff5a1f';
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#e4e4e7'; ctx.font = 'bold 10px monospace';
+      ctx.fillText('P' + i, px + 7, py - 5);
+    });
+  }
+
+  // Diana de destino Tap-to-Go (GOTO)
+  if (state.goto_target) {
+    const [rx0, ry0] = worldToCanvas(state.x, state.y);
+    const [gx, gy] = worldToCanvas(state.goto_target[0], state.goto_target[1]);
+    ctx.strokeStyle = 'rgba(255, 90, 31, 0.7)'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.lineTo(gx, gy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#ff5a1f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(gx, gy, 10, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ff5a1f';
+    ctx.beginPath(); ctx.arc(gx, gy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fed7aa'; ctx.font = 'bold 10px monospace';
+    ctx.fillText(`(${state.goto_target[0].toFixed(2)}, ${state.goto_target[1].toFixed(2)})`, gx + 12, gy - 6);
+  }
+
+  // Ruta grabada del joystick/volante (morado) y ruta de Vuelta a Casa (verde)
+  if ((activeTab === 'joystick' || state.modo === 'TELEOP' || state.modo === 'RTH') && state.recorded_path && state.recorded_path.length > 1) {
+    ctx.strokeStyle = 'rgba(192,132,252,0.75)'; ctx.lineWidth = 2.2; ctx.setLineDash([5,4]);
+    ctx.beginPath();
+    state.recorded_path.forEach((p, i) => {
+      const [px, py] = worldToCanvas(p[0], p[1]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    const [hx, hy] = worldToCanvas(state.recorded_path[0][0], state.recorded_path[0][1]);
+    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(hx, hy, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#bbf7d0'; ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('Inicio', hx + 8, hy - 6);
+  }
+  if (state.modo === 'RTH' && state.rth_waypoints && state.rth_waypoints.length > 1) {
+    ctx.strokeStyle = 'rgba(34,197,94,0.85)'; ctx.lineWidth = 2.6; ctx.setLineDash([6,3]);
+    ctx.beginPath();
+    state.rth_waypoints.forEach((p, i) => {
+      const [px, py] = worldToCanvas(p[0], p[1]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // Haces de sensores US-016 + objetos detectados en rojo
+  drawSensorBeamsAndHits(sc);
+
+  // Rastro real del robot (naranja competición = adelante, ámbar = marcha atrás)
+  if (state.trail && state.trail.length > 1) {
+    ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+    for (let i = 1; i < state.trail.length; i++) {
+      const a = state.trail[i-1], bPt = state.trail[i];
+      const [x0, y0] = worldToCanvas(a[0], a[1]);
+      const [x1, y1] = worldToCanvas(bPt[0], bPt[1]);
+      ctx.strokeStyle = bPt[2] ? '#f59e0b' : '#ff5a1f';
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+  }
+
+  // Robot actual (chasis carbón + contorno naranja + flecha verde telemetría)
+  const [rx, ry] = worldToCanvas(state.x, state.y);
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(-state.theta);
+  const rW = Math.max(16, 0.24 * sc);
+  const rH = Math.max(14, 0.22 * sc);
+  ctx.fillStyle = '#1c1c21'; ctx.strokeStyle = '#ff5a1f'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.roundRect(-rW/2, -rH/2, rW, rH, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#22c55e';
+  ctx.beginPath(); ctx.moveTo(rW/2 + 4, 0); ctx.lineTo(rW/2 - 6, -5); ctx.lineTo(rW/2 - 6, 5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* ---- Gráficas de telemetría en directo ---- */
+const chartCanvas = $('chartCanvas');
+const cctx = chartCanvas.getContext('2d');
+let chartView = 'vel';
+let chartData = [];
+const CHART_MAX_PTS = 90; // ~18 s a 5 Hz
+
+function resizeChartCanvas() {
+  const rect = chartCanvas.parentElement.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  chartCanvas.width = Math.round(rect.width * dpr);
+  chartCanvas.height = Math.round(rect.height * dpr);
+  cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawLiveChart();
+}
+
+document.querySelectorAll('.chart-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    chartView = btn.dataset.cview;
+    document.querySelectorAll('.chart-chip').forEach(b => b.classList.toggle('active', b === btn));
+    drawLiveChart();
+  });
+});
+$('btnChartClear').addEventListener('click', () => {
+  chartData = [];
+  drawLiveChart();
+});
+
+function pushChartSample(st) {
+  chartData.push({
+    vi: Number(st.v_izq) || 0,
+    vd: Number(st.v_der) || 0,
+    th: Number(st.theta_deg) || 0,
+    di: Math.min(150, Number(st.d_izq) || 150),
+    dc: Math.min(150, Number(st.d_cen) || 150),
+    dd: Math.min(150, Number(st.d_der) || 150),
+  });
+  if (chartData.length > CHART_MAX_PTS) chartData.shift();
+}
+
+function drawLiveChart() {
+  const W = chartCanvas.clientWidth, H = chartCanvas.clientHeight;
+  if (!W || !H) return;
+  cctx.clearRect(0, 0, W, H);
+
+  const padL = 34, padR = 8, padT = 8, padB = 14;
+  const gw = W - padL - padR, gh = H - padT - padB;
+
+  let yMin = -12, yMax = 12, unit = 'rad/s', refLine = 0, refColor = 'rgba(255,255,255,0.22)';
+  let series = [];
+  const last = chartData[chartData.length - 1] || { vi: 0, vd: 0, th: 0, di: 150, dc: 150, dd: 150 };
+
+  if (chartView === 'vel') {
+    yMin = -12; yMax = 12; unit = 'rad/s';
+    series = [
+      { key: 'vi', color: '#ff5a1f', label: `ω_izq ${last.vi.toFixed(1)}` },
+      { key: 'vd', color: '#22c55e', label: `ω_der ${last.vd.toFixed(1)}` },
+    ];
+  } else if (chartView === 'theta') {
+    yMin = -180; yMax = 180; unit = '°';
+    series = [
+      { key: 'th', color: '#ff7a45', label: `θ ${last.th.toFixed(1)}°` },
+    ];
+  } else {
+    yMin = 0; yMax = 150; unit = 'cm';
+    refLine = Number(state.dist_parada_cm) || 30;
+    refColor = 'rgba(239,68,68,0.65)';
+    series = [
+      { key: 'di', color: '#38bdf8', label: `Izq ${last.di.toFixed(0)}` },
+      { key: 'dc', color: '#ff5a1f', label: `Cen ${last.dc.toFixed(0)}` },
+      { key: 'dd', color: '#22c55e', label: `Der ${last.dd.toFixed(0)}` },
+    ];
+  }
+
+  $('chartLegend').innerHTML = series
+    .map(s => `<span style="color:${s.color}; font-weight:700;">● ${s.label} ${unit}</span>`)
+    .join('');
+
+  const toY = (val) => padT + gh * (1 - (Math.max(yMin, Math.min(yMax, val)) - yMin) / (yMax - yMin));
+
+  // Rejilla horizontal + etiquetas eje Y
+  cctx.font = '10px monospace';
+  cctx.fillStyle = '#71717a';
+  cctx.textAlign = 'right';
+  const ticks = [yMax, (yMax + yMin) / 2, yMin];
+  ticks.forEach(tv => {
+    const py = toY(tv);
+    cctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    cctx.lineWidth = 1;
+    cctx.beginPath(); cctx.moveTo(padL, py); cctx.lineTo(W - padR, py); cctx.stroke();
+    cctx.fillText(tv.toFixed(0), padL - 4, py + 3);
+  });
+
+  // Línea de referencia (0 o umbral parada US)
+  const pyRef = toY(refLine);
+  cctx.save();
+  cctx.strokeStyle = refColor;
+  cctx.lineWidth = 1.2;
+  cctx.setLineDash([4, 4]);
+  cctx.beginPath(); cctx.moveTo(padL, pyRef); cctx.lineTo(W - padR, pyRef); cctx.stroke();
+  cctx.restore();
+
+  if (chartData.length < 2) return;
+
+  // Curvas de telemetría
+  series.forEach(s => {
+    cctx.strokeStyle = s.color;
+    cctx.lineWidth = 1.9;
+    cctx.lineJoin = 'round';
+    cctx.beginPath();
+    chartData.forEach((pt, idx) => {
+      const px = padL + (idx / (CHART_MAX_PTS - 1)) * gw;
+      const py = toY(pt[s.key]);
+      if (idx === 0) cctx.moveTo(px, py); else cctx.lineTo(px, py);
+    });
+    cctx.stroke();
+  });
+}
+
+/* ---- Alertas hápticas y sonoras ante obstáculo ---- */
+let audioCtx = null;
+let prevObstaculo = false;
+let lastAlertMs = 0;
+
+function unlockAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+}
+window.addEventListener('pointerdown', unlockAudio, { once: true });
+window.addEventListener('keydown', unlockAudio, { once: true });
+
+function playObstacleAlert() {
+  if (!$('chkAlerts').checked) return;
+  const now = Date.now();
+  if (now - lastAlertMs < 1200) return;
+  lastAlertMs = now;
+  try { navigator.vibrate?.([110, 50, 110]); } catch (_) {}
+  try {
+    unlockAudio();
+    if (!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    [880, 660].forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t0 + i * 0.11);
+      gain.gain.setValueAtTime(0.11, t0 + i * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.11 + 0.085);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0 + i * 0.11);
+      osc.stop(t0 + i * 0.11 + 0.09);
+    });
+  } catch (_) {}
+}
+
+/* ---- Terminal en vivo de datos recibidos ---- */
+let termPaused = false, termFilter = 'all', termLines = [];
+const TERM_MAX_LINES = 120;
+
+document.querySelectorAll('.term-chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    termFilter = btn.dataset.tfilter;
+    document.querySelectorAll('.term-chip').forEach(b => b.classList.toggle('active', b === btn));
+  });
+});
+$('btnTermPause').addEventListener('click', () => {
+  termPaused = !termPaused;
+  $('btnTermPause').textContent = termPaused ? 'Seguir' : 'Pausar';
+});
+$('btnTermClear').addEventListener('click', () => {
+  termLines = [];
+  $('termOut').innerHTML = '';
+});
+
+function appendTerminalLine(st) {
+  if (termPaused) return;
+  const now = new Date();
+  const ts = now.toTimeString().slice(0, 8) + '.' + String(Math.floor(now.getMilliseconds() / 100));
+  const fS = (v) => (v >= 150 ? '>150' : v.toFixed(0).padStart(3, ' '));
+  const poseHtml = `<span class="term-pos">pose(${st.x.toFixed(2)}, ${st.y.toFixed(2)}, ${st.theta_deg.toFixed(1)}°)</span>`;
+  const sonCls = st.obstaculo ? 'term-obs' : 'term-son';
+  const sonHtml = `<span class="${sonCls}">US[I:${fS(st.d_izq)} C:${fS(st.d_cen)} D:${fS(st.d_der)} cm]</span>`;
+  const cmdHtml = `<span class="term-cmd">cmd(v=${st.v_cmd.toFixed(2)}, w=${st.w_cmd.toFixed(2)})</span>`;
+
+  let body = `${poseHtml} | ${sonHtml} | ${cmdHtml}`;
+  if (termFilter === 'pose')   body = `/robot_pose → ${poseHtml} · ${st.modo}`;
+  if (termFilter === 'sonars') body = `/robot_sonars → ${sonHtml} · obs=${st.obstaculo ? 'SI' : 'NO'}`;
+  if (termFilter === 'cmd')    body = `/cmd_vel → ${cmdHtml} · ωL=${st.v_izq.toFixed(1)} ωR=${st.v_der.toFixed(1)} rad/s`;
+
+  termLines.push(`<div><span class="term-ts">[${ts}]</span> ${body}</div>`);
+  if (termLines.length > TERM_MAX_LINES) termLines.shift();
+  const box = $('termOut');
+  box.innerHTML = termLines.join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function updateSonarBar(valEl, barEl, cm) {
+  const c = Math.min(307, Math.max(0, Number(cm) || 0));
+  const dStop = Number(state.dist_parada_cm) || 30;
+  valEl.textContent = c >= 150 ? '>1.5m' : c.toFixed(0) + ' cm';
+  const pct = Math.min(100, (c / 100) * 100);
+  barEl.style.width = pct + '%';
+  barEl.style.background = c < dStop ? '#ef4444' : (c < dStop + 20 ? '#f59e0b' : '#22c55e');
+}
+
+async function pollState() {
+  try {
+    const res = await fetch('/api/state');
+    const st = await res.json();
+    state = st;
+
+    const pill = $('connPill'), ctxt = $('connText');
+    pill.className = 'status-pill ' + (st.sim_mode ? 'sim' : (st.connected ? 'online' : 'offline'));
+    ctxt.textContent = st.sim_mode ? 'SIM' : (st.connected ? 'ONLINE' : 'OFFLINE');
+
+    const lp = $('linkPill');
+    const hz = Number(st.pose_hz) || 0;
+    const age = Number(st.pose_age_ms);
+    if (st.sim_mode) {
+      lp.className = 'link-pill mono good';
+      lp.textContent = '20.0 Hz · SIM';
+    } else if (!st.connected) {
+      lp.className = 'link-pill mono bad';
+      lp.textContent = '0.0 Hz';
+    } else {
+      lp.className = 'link-pill mono ' + (hz >= 7 ? 'good' : (hz >= 3 ? 'warn' : 'bad'));
+      lp.textContent = `${hz.toFixed(1)} Hz · ${age >= 0 ? age + 'ms' : '--'}`;
+    }
+
+    if (st.obstaculo && !prevObstaculo) {
+      playObstacleAlert();
+    }
+    prevObstaculo = !!st.obstaculo;
+
+    const ban = $('liveBanner');
+    ban.className = 'live-banner' + (st.obstaculo ? ' alert' : (st.running ? ' running' : ''));
+    $('faseTexto').textContent = st.fase_texto;
+    $('liveTime').textContent = st.t.toFixed(1) + ' s';
+    $('poseMini').textContent = `X ${st.x.toFixed(2)}  Y ${st.y.toFixed(2)}  θ ${st.theta_deg.toFixed(1)}°`;
+    $('hudX').textContent = st.x.toFixed(2);
+    $('hudY').textContent = st.y.toFixed(2);
+    $('hudTh').textContent = st.theta_deg.toFixed(1);
+    $('hudV').textContent = st.v_cmd.toFixed(2);
+    $('routeInfo').textContent = `${(st.recorded_path || []).length} pts · ${(st.recorded_len_m || 0).toFixed(2)} m`;
+
+    updateSonarBar($('valIzq'), $('barIzq'), st.d_izq);
+    updateSonarBar($('valCen'), $('barCen'), st.d_cen);
+    updateSonarBar($('valDer'), $('barDer'), st.d_der);
+
+    $('kX').textContent = st.x.toFixed(3);
+    $('kY').textContent = st.y.toFixed(3);
+    $('kTh').textContent = st.theta_deg.toFixed(1) + '°';
+    $('kV').textContent = st.v_cmd.toFixed(2);
+    $('kW').textContent = st.w_cmd.toFixed(2);
+    $('kVi').textContent = st.v_izq.toFixed(2);
+    $('kVd').textContent = st.v_der.toFixed(2);
+    $('kLog').textContent = st.log_count;
+    $('kObs').textContent = st.obstaculo ? 'SÍ' : 'NO';
+    $('kObs').style.color = st.obstaculo ? '#ef4444' : '#4ade80';
+
+    pushChartSample(st);
+    if (activeTab === 'datos') drawLiveChart();
+    appendTerminalLine(st);
+    drawMap();
+  } catch (e) {
+    $('connPill').className = 'status-pill offline';
+    $('connText').textContent = 'SERVIDOR OFF';
+    $('linkPill').className = 'link-pill mono bad';
+    $('linkPill').textContent = 'OFF';
+  }
+}
+
+async function init() {
+  try {
+    const res = await fetch('/api/params');
+    const data = await res.json();
+    fillParamsUI(data.params);
+    localWaypoints = data.waypoints || localWaypoints;
+    renderWaypoints();
+  } catch (e) {}
+  updateModeUI('T7');
+  resizeCanvas();
+  pollState();
+  setInterval(pollState, 200);
+}
+init();
+</script>
+</body>
+</html>

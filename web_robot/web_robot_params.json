@@ -1,0 +1,42 @@
+{
+  "params": {
+    "r_rueda": 0.03515,
+    "l_eje": 0.224,
+    "pid_kp": 9.0907,
+    "pid_ti": 0.069652,
+    "pid_td": 0.017413,
+    "vel_base": 0.14,
+    "vel_min": 0.07,
+    "k_theta": 2.0,
+    "k_carrot": 0.12,
+    "corr_max": 0.12,
+    "dist_lookahead": 0.25,
+    "dist_cambio_wp": 0.15,
+    "tol_meta": 0.08,
+    "dist_parada_cm": 30.0,
+    "dist_reanudar_cm": 38.0,
+    "cuenta_atras_3s": true,
+    "escudo_teleop": true,
+    "bucle_t7": false,
+    "vel_teleop_max": 0.2,
+    "w_teleop_max": 1.4
+  },
+  "waypoints": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      1.0,
+      1.0
+    ],
+    [
+      0.0,
+      1.0
+    ],
+    [
+      0.0,
+      0.0
+    ]
+  ]
+}

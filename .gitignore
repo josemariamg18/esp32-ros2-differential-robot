@@ -1,0 +1,32 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Generated TLS certificates & runtime logs for web_robot
+web_robot/web_robot_cert.pem
+web_robot/web_robot_key.pem
+web_robot/web_robot_cert.meta
+*.log
+
+# Arduino / ESP32 build artifacts
+build/
+*.bin
+*.elf
+*.map
+
+# Archives, videos & local exports
+*.zip
+*.tar.gz
+*.mp4
+*.MOV
+*.webm
+*.bag
+*.db3
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*~
